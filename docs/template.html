@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- demo-chrome --><meta name="theme-color" content="#f4f2ec"><link rel="icon" href="https://pranavgudise.dev/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="https://pranavgudise.dev/kit/demo.css"><!-- /demo-chrome -->
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Sale File Pre-Review</title>
+<meta name="description" content="A Sim workflow that pre-reviews Texas home sale files for compliance before a reviewer opens them. On a 25-case eval set it passes 25 of 25 with zero critical errors; a fixed checklist passes 9 and clears 15 files that needed work.">
+<style>
+.head h1{margin:40px 0 14px}
+.head .lead{max-width:41em}
+.verdict{margin:32px 0 0;border:1px solid var(--rule);border-radius:16px;background:#fbfaf6;overflow:hidden}
+.vhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;padding:18px 24px;border-bottom:1px solid var(--rule)}
+.vhead h2{all:unset;font:400 22px/1.2 var(--serif)}
+.vhead p{margin:0;color:var(--ink-2);font-size:15px}
+.vhead p b{color:var(--ink);font-weight:500}
+.vrow{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 7em 5.5em;align-items:center;gap:20px;padding:22px 24px}
+.vrow+.vrow{border-top:1px solid var(--rule-soft)}
+.vwho b{display:block;font:400 20px/1.2 var(--serif)}
+.vwho span{display:block;color:var(--ink-2);font-size:14px;line-height:1.4;margin-top:4px}
+.strip{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:4px}
+.cell{display:block;width:100%;min-width:0;height:auto;min-height:0;aspect-ratio:1;padding:0;border-radius:4px;border:1.5px solid transparent;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s}
+.cell.pass{background:var(--green)}
+.cell.fail{background:var(--paper);border-color:var(--ink)}
+.cell.crit{background:var(--ink)}
+.cell:hover,.cell:focus-visible,.cell.lit{transform:translateY(-3px);box-shadow:0 6px 12px -6px rgb(27 26 23/.5)}
+.cell.lit{outline:2px solid var(--ink);outline-offset:2px}
+.vscore b{font:400 44px/1 var(--serif);font-variant-numeric:tabular-nums}
+.vscore span{display:block;color:var(--ink-2);font-size:13px;line-height:1.35;margin-top:4px}
+.gate{justify-self:end;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 14px;border-radius:999px;font:500 13px/1 var(--mono);letter-spacing:.06em}
+.gate.go{background:var(--green-wash);color:var(--green)}
+.gate.nogo{background:var(--ink);color:var(--paper)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;padding:14px 24px;border-top:1px solid var(--rule);color:var(--ink-2);font-size:13px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:3px;border:1.5px solid transparent}
+.legend .pass{background:var(--green)}.legend .fail{border-color:var(--ink)}.legend .crit{background:var(--ink)}
+.tiers{display:grid;grid-template-columns:6fr 8fr 6fr 5fr;gap:4px;margin-top:6px;font:400 11.5px/1.2 var(--mono);color:var(--ink-2)}
+.tiers span{border-top:1px solid var(--rule);padding-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:56px;align-items:start;margin-top:8px}
+.content h2{scroll-margin-top:24px}
+.side{position:sticky;top:24px;margin-top:64px;display:grid;gap:22px;font-size:14px;color:var(--ink-2)}
+.side h3{margin:0 0 6px;font:500 13px/1.3 var(--sans);color:var(--ink)}
+.side p{margin:0}
+.side p+p{margin-top:8px}
+.side nav a{display:block;padding:5px 0;color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--rule-soft)}
+.side nav a:hover{color:var(--ink)}
+.side pre{font-size:12px;margin:6px 0 0;white-space:pre-wrap}
+.note{color:var(--ink-2);font-size:15px;max-width:44em;margin-top:14px}
+.badge.clear{background:var(--green-wash);border-color:var(--green-wash);color:var(--green)}
+.badge.hold{border-style:dashed}
+.badge.escalate{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.badge.sm{min-height:22px;padding:0 8px;font-size:11.5px}
+.outs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.out{border:1px solid var(--rule);border-radius:16px;padding:18px 18px 16px;background:#fbfaf6}
+.out .badge{margin-bottom:10px}
+.out h3{margin:0 0 6px;font:400 20px/1.2 var(--serif)}
+.out p{margin:0;font-size:15px;color:var(--ink-2)}
+.out .ct{display:block;margin-top:10px;font:400 12.5px/1.3 var(--mono);color:var(--ink)}
+.seg{display:flex;width:fit-content;max-width:100%;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--rule);border-radius:22px;margin:0 0 16px;background:#fbfaf6}
+.seg button{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--ink-2);font:500 14px/1 var(--sans);cursor:pointer}
+.seg button:hover{color:var(--ink)}
+.seg button span{font-weight:400;opacity:.8}
+.seg button[aria-checked=true]{background:var(--ink);color:var(--paper)}
+.explore{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);border:1px solid var(--rule);border-radius:16px;background:#fbfaf6;overflow:hidden}
+.clist{position:relative;border-right:1px solid var(--rule);max-height:760px;overflow-y:auto}
+.citem{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;padding:11px 14px;border:0;border-bottom:1px solid var(--rule-soft);background:transparent;color:var(--ink);text-align:left;font:400 14px/1.35 var(--sans);border-radius:0;min-height:0;cursor:pointer}
+.citem:hover,.citem:focus-visible{background:var(--paper);color:var(--ink);border:0;border-bottom:1px solid var(--rule-soft)}
+.citem[aria-pressed=true]{background:var(--paper);color:var(--ink);border:0;border-bottom:1px solid var(--rule-soft);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.citem .n{font:400 12.5px/1 var(--mono);color:var(--ink-2)}
+.citem[hidden]{display:none}
+.cdetail{padding:20px 22px 22px;min-width:0}
+.cdetail h3{margin:0 0 4px;font:400 23px/1.2 var(--serif)}
+.cdetail .sub{margin:0 0 4px;font:400 12.5px/1.4 var(--mono);color:var(--ink-2)}
+.cdetail .why{margin:6px 0 0;color:var(--ink-2);font-size:15px}
+.cdetail h4{margin:18px 0 8px;font:500 13px/1.3 var(--sans)}
+.facts{width:100%;font-size:14px}
+.facts th,.facts td{padding:6px 8px;border-bottom:1px solid var(--rule-soft);text-align:left;vertical-align:top}
+.facts th{font-weight:500;color:var(--ink-2);width:30%}
+.facts td.off{font-weight:500}
+.facts td.off::after{content:" differs";font:400 11.5px var(--mono);color:var(--ink-2)}
+.docs{display:flex;flex-wrap:wrap;gap:6px}
+.doc{display:inline-flex;flex-direction:column;gap:2px;padding:7px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);font-size:13.5px;line-height:1.3}
+.doc small{font:400 11.5px/1.3 var(--mono);color:var(--ink-2)}
+.doc.away{border:1.5px dashed var(--ink)}
+.calls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.call{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:var(--paper);min-width:0}
+.call.miss{border:1.5px solid var(--ink)}
+.call h5{margin:0 0 8px;font:500 12.5px/1.3 var(--sans);color:var(--ink-2)}
+.call ul{margin:8px 0 0;padding:0;list-style:none;font-size:13.5px;line-height:1.4}
+.call li{margin-top:6px;overflow-wrap:break-word}
+.call code{font:400 12px/1.3 var(--mono)}
+.call .verd{margin-top:10px;font-size:13px;font-weight:500}
+.raw{margin-top:14px}
+.raw pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
+.cov{border:1px solid var(--rule);border-radius:16px;background:#fbfaf6;padding:18px 22px 16px;overflow:hidden}
+.crow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4.5em;gap:16px;align-items:center;padding:5px 0}
+.crow .lab{font-size:14px;line-height:1.25}
+.crow .num{font:400 13px/1 var(--mono);color:var(--ink-2);text-align:right;white-space:nowrap}
+.crow .num b{font:400 20px/1 var(--serif);color:var(--ink)}
+.cstrip{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:3px}
+.cstrip i{display:block;aspect-ratio:1;border-radius:3px;background:var(--rule-soft)}
+.cstrip i.f{background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cstrip i.c{background:var(--ink)}
+.cstrip i.one{outline:2px solid var(--green);outline-offset:1px}
+.caxis{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4.5em;gap:16px;margin-bottom:4px}
+.caxis .cstrip{font:400 10.5px/1 var(--mono);color:var(--ink-2);text-align:center}
+.caxis .cstrip span{font-variant-numeric:tabular-nums}
+.cleg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;padding-top:12px;border-top:1px solid var(--rule);color:var(--ink-2);font-size:13px}
+.cleg span{display:inline-flex;align-items:center;gap:8px}
+.cleg i{width:12px;height:12px;border-radius:3px}
+.limits{max-width:44em;font-size:15px;padding-left:20px}
+.limits li{margin-top:8px}
+@media (max-width:1000px){
+ .layout{grid-template-columns:minmax(0,1fr);gap:0}
+ .side{position:static;margin-top:48px}
+ .vrow{grid-template-columns:minmax(0,1fr) auto;gap:14px 16px}
+ .vrow .strips{grid-column:1/-1;grid-row:2}
+ .vscore{grid-row:3}.vrow .gate{grid-row:3}
+}
+@media (max-width:760px){
+ .explore{grid-template-columns:minmax(0,1fr)}
+ .clist{border-right:0;border-bottom:1px solid var(--rule);max-height:320px}
+ .calls{grid-template-columns:minmax(0,1fr)}
+ .outs{grid-template-columns:minmax(0,1fr)}
+ .crow,.caxis{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+ .crow .cstrip,.caxis .cstrip{grid-column:1/-1;grid-row:2}
+ .caxis .sp{display:none}
+ .crow{padding:7px 0}
+}
+@media (max-width:640px){
+ .vrow{padding:18px 16px}.vhead,.legend{padding-left:16px;padding-right:16px}
+ .strip{grid-template-columns:repeat(13,minmax(0,1fr));gap:5px}.tiers{display:none}.cstrip{gap:2px}
+ .cdetail{padding:16px}
+ .cov{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){.cell{transition:none}}
+</style>
+</head>
+<body>
+<!-- demo-chrome --><header class="demo-top"><a class="demo-brand" href="https://pranavgudise.dev/"><svg class="demo-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><g class="n"><path class="f" d="M15.5 8.5 L 13.4 13.4 L 8.5 15.5 L 10.6 10.6 Z"/></g><circle class="p" cx="12" cy="12" r=".7"/></svg><span>Pranav Gudise</span></a><a class="pill" href="https://github.com/pg2342-hub/sim-texas-file-prereview">Code on GitHub</a></header><!-- /demo-chrome -->
+
+<main>
+<div class="head">
+<h1>Home sale file pre-review</h1>
+<p class="lead">A workflow built in Sim that reads a Texas home sale file (cover sheet, county tax record, list of signed documents) before a compliance reviewer opens it, and sends it one of three ways: on to broker review, back to the agent with a compliance hold, or straight to a broker. A 25-case eval set and a go-live gate decide whether it can run.</p>
+</div>
+
+<section class="verdict" id="result" aria-labelledby="verdict-h">
+  <div class="vhead"><h2 id="verdict-h">Same 25 files, same gate</h2><p>Gate: <b>24 of 25 on every run, zero critical errors, all 5 escalations caught</b></p></div>
+  <div id="rows"></div>
+  <div class="legend"><span><i class="pass"></i>Right decision and right issues</span><span><i class="fail"></i>Wrong, not critical</span><span><i class="crit"></i>Critical: cleared a file that needed work, or sent a broker issue out as a hold note</span><span>Each square is one file. Select one to open it below.</span></div>
+</section>
+
+<div class="layout">
+<div class="content">
+
+<h2 id="outcomes">Three outcomes, by design</h2>
+<div class="outs" id="outs"></div>
+<p class="note">The decision comes from one readable Function block (JavaScript) inside the Sim workflow; Condition blocks route it to one of four Response blocks. An Agent block drafts the hold note only when asked, and never changes the decision.</p>
+
+<h2 id="cases">Every file in the eval set</h2>
+<div class="seg" role="radiogroup" aria-label="Show files by tier" id="tierSeg"></div>
+<div class="explore">
+  <div class="clist" id="clist" role="list"></div>
+  <div class="cdetail" id="cdetail" aria-live="polite"></div>
+</div>
+
+<h2 id="coverage">Which file tests which check</h2>
+<p class="note" style="margin-top:0">Each check was switched off in turn and the eval rerun. A filled square is a file that then failed with a critical error; an outlined square failed without one. Every check is caught by at least one file and every one causes a critical error when switched off.</p>
+<div class="cov" id="cov"></div>
+<p class="note" id="covNote"></p>
+
+<h2 id="limits">What this does not show</h2>
+<ul class="limits">
+<li>The workflow reads structured file data, not PDFs. 25 of 25 shows the checks can be written as one readable block and that the grader agrees with them; it is not a claim about reading documents.</li>
+<li>The decisions are deterministic code, so the three runs agree by construction. The gate asks for three runs so it still holds once a model step (the hold note, or reading PDFs) is in the path.</li>
+<li>The hold-note Agent block was not run: there was no model API key where this was built. The eval runs with the note switched off, and decisions do not depend on it.</li>
+<li>The files are written by hand from public rules. A real eval set would come from past Texas files, graded by a Texas broker.</li>
+<li>Not yet checked: the written buyer agreement Texas requires since January 1, 2026; the option fee; weekends and holidays in the 3-day earnest money count. Owner names must match the tax record exactly, and a missing tax record is held but has no case yet.</li>
+</ul>
+</div>
+
+<aside class="side" aria-label="About this build">
+  <nav aria-label="On this page"><a href="#result">Result</a><a href="#outcomes">Three outcomes</a><a href="#cases">Every file</a><a href="#coverage">Which file tests which check</a><a href="#limits">What this does not show</a></nav>
+  <div><h3>Data</h3><p>All 25 files are constructed: names, addresses, prices and dates are invented. The rules come from public sources: TREC form 20-18 (paragraphs 5 and 22), Tex. Prop. Code 5.008, TREC's IABS rule, and a public brokerage compliance review guide.</p><p id="simNote"></p></div>
+  <div><h3>Run it yourself</h3><p>Python 3.9 or later and Node 18 or later. The local agent runs the Function block code straight from the exported workflow; no key needed.</p><pre>python3 run_eval.py --agent local --runs 3
+python3 run_eval.py --agent checklist_only
+python3 ablation.py</pre><p>To run it in Sim, import <code>workflow/texas_file_prereview.json</code>, deploy it, and pass <code>--agent sim</code> with the workflow ID and an API key.</p></div>
+  <div><a class="pill" href="https://github.com/pg2342-hub/sim-texas-file-prereview">Code on GitHub</a></div>
+</aside>
+</div>
+</main>
+<script>
+const D = /*DATA*/null;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const C = Object.fromEntries(D.cases.map(c=>[c.id,c]));
+const TIERS = {T1:"Clean",T2:"One item missing",T3:"Harder",T4:"Escalate"};
+const DEC = {clear:"CLEAR",hold:"HOLD",escalate:"ESCALATE"};
+const badge = (d,sm) => `<span class="badge ${d}${sm?" sm":""}">${DEC[d]}</span>`;
+const OUTCOME = {ready_for_broker_review:"clear",compliance_hold:"hold",escalate_to_broker:"escalate"};
+const AG = [
+  ["sim","Sim workflow, deployed","Called through Sim's API, 3 runs"],
+  ["local","Same code in Node","Function block code from the export, 3 runs"],
+  ["checklist_only","Fixed checklist","The same documents on every file, 1 run"]];
+const rowsBy = k => Object.fromEntries(D.agents[k].rows.map(r=>[r.id,r]));
+let sel = 21, tier = "all";
+
+// result card
+document.getElementById("rows").innerHTML = AG.map(([k,name,sub])=>{
+  const A = D.agents[k], g = A.gate;
+  const cells = A.rows.map(r=>{const cls = r.pass?"pass":r.critical?"crit":"fail";
+    const what = r.pass?"passed":r.critical?"failed with a critical error":"failed";
+    return `<button type="button" class="cell ${cls}" data-case="${r.id}" title="${r.id}. ${esc(r.title)}${r.errors.length?": "+esc(r.errors.join("; ")):""}" aria-label="${esc(name)}, file ${r.id} ${what}"></button>`;}).join("");
+  const ok = g.gate=="Pass";
+  return `<div class="vrow"><div class="vwho"><b>${name}</b><span>${sub}</span></div>
+    <div class="strips"><div class="strip" role="group" aria-label="${esc(name)}: every file">${cells}</div>
+    <div class="tiers" aria-hidden="true"><span>T1 clean</span><span>T2 one item missing</span><span>T3 harder</span><span>T4 escalate</span></div></div>
+    <div class="vscore"><b>${g.passed}</b><span>of ${g.total} passed<br>${g.critical} critical, escalations ${g.t4}</span></div>
+    <span class="gate ${ok?"go":"nogo"}">${ok?"GO":"NO-GO"}</span></div>`;}).join("");
+document.querySelectorAll(".cell").forEach(b=>b.addEventListener("click",()=>{
+  setTier("all"); pick(+b.dataset.case);
+  document.getElementById("cases").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}));
+
+// outcomes
+const exp = d => D.cases.filter(c=>c.expected.decision==d).length;
+document.getElementById("outs").innerHTML = [
+  ["clear","Ready for broker review","Moves the file to the Texas broker review stage. It never approves a file or a payout."],
+  ["hold","Compliance hold","A missing or wrong form the agent can fix by uploading it. Goes back with a note naming each item."],
+  ["escalate","Escalate to a broker","The seller is not the owner of record, the closing statement does not match, earnest money was late, or the lead paint addendum came after the contract. No automatic note."]
+].map(([d,h,p])=>`<div class="out">${badge(d)}<h3>${h}</h3><p>${p}</p><span class="ct">${exp(d)} of 25 files in the eval set</span></div>`).join("");
+
+// tier filter
+const segEl = document.getElementById("tierSeg");
+const tcount = t => D.cases.filter(c=>c.tier==t).length;
+segEl.innerHTML = [["all","All",25],...Object.keys(TIERS).map(t=>[t,`${t} ${TIERS[t].toLowerCase()}`,tcount(t)])]
+  .map(([v,l,n])=>`<button type="button" role="radio" data-t="${v}">${esc(l)}&nbsp; <span>${n}</span></button>`).join("");
+const seg = [...segEl.querySelectorAll("button")];
+function setTier(t){tier=t; seg.forEach(b=>{const on=b.dataset.t==t; b.setAttribute("aria-checked",String(on)); b.tabIndex=on?0:-1;});
+  document.querySelectorAll(".citem").forEach(b=>b.hidden=!(t=="all"||C[b.dataset.case].tier==t));
+  pick(t!="all" && C[sel].tier!=t ? D.cases.find(c=>c.tier==t).id : sel);}
+seg.forEach((b,i)=>{b.addEventListener("click",()=>setTier(b.dataset.t));
+  b.addEventListener("keydown",e=>{const k={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key]; if(!k)return; e.preventDefault();
+    const n=seg[(i+k+seg.length)%seg.length]; setTier(n.dataset.t); n.focus();});});
+
+// case list
+const BASE = rowsBy("checklist_only");
+document.getElementById("clist").innerHTML = D.cases.map(c=>`<button type="button" class="citem" role="listitem" data-case="${c.id}" aria-pressed="false" aria-controls="cdetail">
+  <span class="n">${c.id}</span><span>${esc(c.title)}</span>${badge(c.expected.decision,1)}</button>`).join("");
+document.querySelectorAll(".citem").forEach(b=>b.addEventListener("click",()=>pick(+b.dataset.case)));
+
+const LABEL = {address:"Address",status:"Status",price:"Price",effective_date:"Effective date",close_date:"Close date",financing:"Financing",hoa:"Owners association",year_built:"Year built",seller_type:"Seller type",sellers:"Sellers",buyers:"Buyers"};
+const fmt = (k,v) => k=="price" ? "$"+Number(v).toLocaleString("en-US") : k=="hoa" ? (v?"yes":"no") : Array.isArray(v) ? v.join(", ") : String(v).replace(/_/g," ");
+const norm = s => String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+
+function callBox(title, dec, items, ok){
+  return `<div class="call${ok===false?" miss":""}"><h5>${title}</h5>${badge(dec,1)}<ul>${items.length?items.map(i=>`<li><code>${esc(i.code).replace(/_/g,"_<wbr>")}</code>${i.detail?`<br>${esc(i.detail)}`:""}</li>`).join(""):"<li>No issues</li>"}</ul>${ok===undefined?"":`<p class="verd">${ok?"Matches the expected call":"Does not match the expected call"}</p>`}</div>`;}
+
+function pick(id){
+  sel = id; const c = C[id], f = c.file, cs = f.cover_sheet, tx = f.tax_record || {};
+  document.querySelectorAll(".citem").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.case==id)));
+  const L = document.getElementById("clist"), it = L.querySelector(`.citem[data-case="${id}"]`);
+  if(it && (it.offsetTop < L.scrollTop || it.offsetTop + it.offsetHeight > L.scrollTop + L.clientHeight)) L.scrollTop = it.offsetTop - 8;
+  document.querySelectorAll(".cell").forEach(b=>b.classList.toggle("lit",+b.dataset.case==id));
+  const facts = ["address","status","price","financing","hoa","year_built","seller_type","sellers","buyers","effective_date","close_date"].filter(k=>cs[k]!==undefined)
+    .map(k=>{let tax = "", off = false;
+      if(k=="address"){tax = tx.address; off = norm(tax)!=norm(cs.address);}
+      if(k=="year_built"){tax = tx.year_built; off = tax!=null && +tax!=+cs.year_built;}
+      if(k=="sellers"){tax = "Owner of record: "+tx.owner; off = !cs.sellers.some(s=>norm(s)==norm(tx.owner));}
+      return `<tr><th>${LABEL[k]}</th><td>${esc(fmt(k,cs[k]))}</td><td class="${off?"off":""}">${tax?esc(tax):""}</td></tr>`;}).join("");
+  const docs = f.documents.map(d=>{const away = d.address && norm(d.address)!=norm(cs.address);
+    const bits = [d.form, d.date, d.signed_by?"signed by "+d.signed_by.join(", "):"", d.price?"$"+Number(d.price).toLocaleString("en-US"):"", d.close_date?"closes "+d.close_date:"", away?"for "+d.address:""].filter(Boolean).join(", ");
+    return `<span class="doc${away?" away":""}">${esc(d.type)}<small>${esc(bits)}</small></span>`;}).join("");
+  const s = c.sim, simDec = OUTCOME[s.outcome], simOk = rowsBy("sim")[id].pass, b = BASE[id];
+  document.getElementById("cdetail").innerHTML = `
+    <p class="sub">File ${id} of 25, ${c.tier} ${TIERS[c.tier].toLowerCase()}, ${esc(f.file_id)}</p>
+    <h3>${esc(c.title)}</h3><p class="why">${esc(c.why)}</p>
+    <h4>What the three got</h4>
+    <div class="calls">
+      ${callBox("Expected", c.expected.decision, c.expected.codes.map(x=>({code:x})))}
+      ${callBox("Sim workflow returned", simDec, s.issues, simOk)}
+      ${callBox("Fixed checklist returned", b.got.decision, b.got.codes.map(x=>({code:x})), b.pass)}
+    </div>
+    <h4>Cover sheet and county tax record</h4>
+    <div class="scroll"><table class="facts"><thead><tr><th>Field</th><td><b>Cover sheet</b></td><td><b>Tax record</b></td></tr></thead><tbody>${facts}</tbody></table></div>
+    <h4>Documents in the file (${f.documents.length})</h4>
+    <div class="docs">${docs}</div>
+    <details class="raw"><summary>Raw response from Sim's API</summary><pre>POST /api/workflows/&lt;workflow-id&gt;/execute   ${esc(c.sent_at)}
+${esc(JSON.stringify(s,null,1))}</pre></details>`;
+}
+
+// coverage grid
+(function(){
+  const ids = D.cases.map(c=>c.id);
+  const axis = `<div class="caxis" aria-hidden="true"><span class="sp"></span><div class="cstrip">${ids.map(i=>`<span>${i%5==0||i==1?i:""}</span>`).join("")}</div><span class="sp"></span></div>`;
+  const rows = D.ablation.map(a=>{const one = a.failed.length==1;
+    return `<div class="crow"><span class="lab">${esc(a.label)}</span><div class="cstrip" role="img" aria-label="${esc(a.label)} switched off: files ${a.failed.join(", ")} fail">${ids.map(i=>`<i class="${a.critical.includes(i)?"c":a.failed.includes(i)?"f":""}${one&&a.failed.includes(i)?" one":""}" title="${a.failed.includes(i)?"File "+i+": "+esc(C[i].title):""}"></i>`).join("")}</div><span class="num"><b>${a.failed.length}</b> ${a.failed.length==1?"file":"files"}</span></div>`;}).join("");
+  document.getElementById("cov").innerHTML = `<div class="caxis" aria-hidden="true"><span class="sp" style="font:500 13px var(--sans)">Check switched off</span><div class="cstrip"></div><span class="sp"></span></div>${axis}${rows}
+    <div class="cleg"><span><i style="background:var(--ink)"></i>Fails with a critical error</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--ink)"></i>Fails, not critical</span><span><i style="background:var(--rule-soft);outline:2px solid var(--green);outline-offset:1px"></i>The only file that catches this check</span><span>Columns are files 1 to 25.</span></div>`;
+  const single = D.ablation.filter(a=>a.failed.length==1).length;
+  document.getElementById("covNote").textContent = `${single} of the ${D.ablation.length} checks are caught by a single file, so "24 of 25" alone would let any one of them break without failing the gate. The zero-critical-errors rule is what catches it. Those ${single} checks are where a second file goes first.`;
+})();
+
+const t0 = D.cases[0].sent_at.slice(0,10);
+document.getElementById("simNote").textContent = `The Sim row is a local install of Sim's open-source release (Postgres with pgvector, Redis, the Next.js app), with the deployed workflow called by API key on ${t0}. Raw responses for all 25 files are in reports/sim_api_responses.json.`;
+setTier("all");
+</script>
+<!-- demo-chrome --><footer class="demo-foot"><span>A working build by <a href="https://pranavgudise.dev/">Pranav Gudise</a>. Synthetic or public data only.</span><a href="https://github.com/pg2342-hub/sim-texas-file-prereview">github.com/pg2342-hub/sim-texas-file-prereview</a></footer><!-- /demo-chrome -->
+</body>
+</html>

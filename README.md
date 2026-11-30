@@ -1,5 +1,7 @@
 # Texas file pre-review, built in Sim
 
+Demo page: https://pranavgudise.dev/sim-texas-file-prereview/ (the go-live gate on all 25 files, each file with what the workflow and a fixed checklist returned, and which file tests which check; no install needed)
+
 A Sim workflow that pre-reviews a Texas resale file before a compliance reviewer opens it, plus a 25-case eval set and a harness that runs the deployed workflow through Sim's API and applies a go-live gate. It is the working piece behind a pilot plan I wrote (a separate PDF, not in this repo).
 
 All files in `data/cases.json` are constructed. Names, addresses, prices and dates are invented. The rules come from public sources: Side's compliance review guide (support.side.com), TREC form 20-18 (paragraphs 5 and 22), Tex. Prop. Code 5.008 (seller's disclosure and its exemptions), and TREC's IABS rule. Nothing comes from Side's systems.
